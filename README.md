@@ -1,5 +1,7 @@
 # LangChain PDF Summarizer
 
+[![CI](https://github.com/madankumarrp-sudo/langchain-pdf-summarizer/actions/workflows/ci.yml/badge.svg)](https://github.com/madankumarrp-sudo/langchain-pdf-summarizer/actions/workflows/ci.yml)
+
 An end-to-end PDF summarizer built with Python, Streamlit, LangChain, and Google Gemini.
 
 Upload a PDF, choose a summary style, and generate a concise overview, document analysis, and optional key quotes. Long documents are processed with a map-reduce workflow: the text is split into token-limited chunks, each chunk is summarized, and the chunk summaries are combined into one final result.
@@ -16,9 +18,10 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 5 complete: linting, formatting, CI, editor config, and a full walkthrough.
+Phase 6 complete: release checks, secret audit, and version `v1.0.0`.
 
-Phase 6 next: final release checks and the complete push.
+All six phases are complete. The application is ready to run locally and is
+published at the repository link below.
 
 The application code will be added phase by phase:
 
