@@ -107,9 +107,7 @@ class SummarizerTests(unittest.TestCase):
         self.assertEqual(chunk_chain.calls[0][1]["config"]["max_concurrency"], 4)
 
     def test_summarize_chunks_marks_failed_chunks(self) -> None:
-        chunk_chain = FakeChain(
-            batch_responses=["Summary A", ValueError("rate limited")]
-        )
+        chunk_chain = FakeChain(batch_responses=["Summary A", ValueError("rate limited")])
         summarizer = make_summarizer(
             chunk_chain=chunk_chain,
             combine_chain=FakeChain("Combined"),
@@ -151,9 +149,7 @@ class SummarizerTests(unittest.TestCase):
         )
 
     def test_combine_falls_back_to_sections_on_error(self) -> None:
-        summarizer = make_summarizer(
-            combine_chain=FakeChain(error=RuntimeError("combine failed"))
-        )
+        summarizer = make_summarizer(combine_chain=FakeChain(error=RuntimeError("combine failed")))
         items = [
             {"summary": "First", "ok": True},
             {"summary": "Second", "ok": True},
@@ -169,9 +165,7 @@ class SummarizerTests(unittest.TestCase):
         success = make_summarizer(analysis_chain=FakeChain("analysis text"))
         self.assertEqual(success.analyze_document_structure("text")["status"], "success")
 
-        failure = make_summarizer(
-            analysis_chain=FakeChain(error=RuntimeError("analysis failed"))
-        )
+        failure = make_summarizer(analysis_chain=FakeChain(error=RuntimeError("analysis failed")))
         result = failure.analyze_document_structure("text")
         self.assertEqual(result["status"], "error")
         self.assertIn("analysis failed", result["analysis"])

@@ -16,9 +16,9 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 4 complete: full Streamlit upload, metadata, progress, results, analysis, quotes, and exports.
+Phase 5 complete: linting, formatting, CI, editor config, and a full walkthrough.
 
-Phase 5 next: hardening, linting, CI, and final documentation.
+Phase 6 next: final release checks and the complete push.
 
 The application code will be added phase by phase:
 
@@ -101,11 +101,27 @@ downloaded as a text report or a CSV of per-chunk statistics.
 
 ## Tests
 
-Run the unit tests:
+Run the unit and Streamlit smoke tests:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+The app smoke test is skipped automatically when `GEMINI_API_KEY` is not set.
+
+## Code quality
+
+Install the development tools and run the linter and formatter:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+```
+
+GitHub Actions runs Ruff and the test suite on every push to `main` and on every
+pull request. See [`WALKTHROUGH.md`](WALKTHROUGH.md) for a full architecture and
+request-flow guide.
 
 ## Planned structure
 
@@ -116,7 +132,12 @@ prompts.py             LangChain prompt templates
 summarizer.py          Gemini summarization chains
 utils.py               Display, export, and validation helpers
 scripts/check_setup.py Environment, Gemini, and GitHub checks
-tests/                 Unit tests
+tests/                 Unit and Streamlit smoke tests
+.github/workflows/     Continuous integration
+.streamlit/config.toml Streamlit server and browser settings
+WALKTHROUGH.md         Architecture and request-flow guide
+pyproject.toml         Ruff configuration
 requirements.txt       Python dependencies
+requirements-dev.txt   Development dependencies
 .env.example           Environment variable template
 ```

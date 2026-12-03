@@ -103,9 +103,7 @@ def main() -> None:
 
     if uploaded_file is None:
         st.info("Upload a PDF to inspect its metadata and start summarizing.")
-        st.caption(
-            "Scanned image-only PDFs are not supported yet; run OCR on those files first."
-        )
+        st.caption("Scanned image-only PDFs are not supported yet; run OCR on those files first.")
         return
 
     st.success(f"✅ File uploaded: {uploaded_file.name}")

@@ -56,8 +56,7 @@ class PDFProcessor:
             raise ValueError("max_tokens must be greater than zero")
         if not text.strip():
             raise ValueError(
-                "No extractable text - the PDF may contain scanned images. "
-                "Run OCR and try again."
+                "No extractable text - the PDF may contain scanned images. Run OCR and try again."
             )
 
         pieces: list[tuple[str, int]] = []

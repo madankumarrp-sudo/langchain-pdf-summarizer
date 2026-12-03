@@ -105,7 +105,7 @@ class PDFSummarizer:
             results = [exc] * len(inputs)
 
         summaries = []
-        for chunk_number, (chunk, result) in enumerate(zip(chunks, results), start=1):
+        for chunk_number, (chunk, result) in enumerate(zip(chunks, results, strict=False), start=1):
             ok = not isinstance(result, Exception)
             summary = str(result) if ok else f"Error processing chunk: {result}"
             summaries.append(
@@ -125,9 +125,7 @@ class PDFSummarizer:
             "summary_type": summary_type,
         }
 
-    def combine_summaries(
-        self, chunk_summaries: list[dict], summary_type: str
-    ) -> str:
+    def combine_summaries(self, chunk_summaries: list[dict], summary_type: str) -> str:
         """Merge successful chunk summaries, falling back safely on failure."""
         valid = [item["summary"] for item in chunk_summaries if item.get("ok")]
         if not valid:
@@ -136,8 +134,7 @@ class PDFSummarizer:
             return valid[0]
 
         sections = "\n\n".join(
-            f"Section {index}: {summary}"
-            for index, summary in enumerate(valid, start=1)
+            f"Section {index}: {summary}" for index, summary in enumerate(valid, start=1)
         )
         style = STYLES.get(summary_type, STYLES["detailed"])
 
