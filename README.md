@@ -6,9 +6,9 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 2 complete: PDF extraction, cleaning, metadata, token counting, chunking, and tests.
+Phase 3 complete: prompt templates, Gemini chains, map-reduce summarization, analysis, quotes, and tests.
 
-Phase 3 next: LangChain prompt templates and Gemini summarization chain.
+Phase 4 next: the full Streamlit upload, results, and export flow.
 
 The application code will be added phase by phase:
 
