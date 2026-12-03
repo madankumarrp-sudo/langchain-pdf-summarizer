@@ -6,9 +6,9 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 0 complete: toolchain installed, Gemini key validated, GitHub authenticated, and the bootstrap repository pushed.
+Phase 1 complete: dependencies installed, a minimal Streamlit shell added, and startup verified.
 
-Phase 1 next: project scaffold and dependencies.
+Phase 2 next: PDF extraction, cleaning, token counting, and chunking.
 
 The application code will be added phase by phase:
 
@@ -61,11 +61,14 @@ python scripts/check_setup.py --generate
 
 ## Run
 
-The Streamlit application will be added in Phase 4. Once `app.py` exists:
+Start the Streamlit application:
 
 ```powershell
 streamlit run app.py
 ```
+
+The Phase 1 shell validates the API key and displays the build progress. PDF upload
+and summarization are added in later phases.
 
 ## Environment variables
 
