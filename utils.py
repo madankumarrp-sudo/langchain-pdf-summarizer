@@ -121,9 +121,7 @@ def create_summary_dataframe(summary_data: dict) -> pd.DataFrame:
                 "Original Length": original_length,
                 "Summary Length": summary_length,
                 "Compression Ratio": (
-                    round(summary_length / original_length, 2)
-                    if original_length
-                    else 0.0
+                    round(summary_length / original_length, 2) if original_length else 0.0
                 ),
                 "Status": "Success" if item.get("ok") else "Error",
             }

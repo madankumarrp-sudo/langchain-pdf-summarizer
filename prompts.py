@@ -43,8 +43,7 @@ def _template(human: str) -> ChatPromptTemplate:
 
 
 CHUNK_SUMMARY = _template(
-    "Summarize the document below in this style:\n{style}\n\n"
-    "<document>\n{text}\n</document>"
+    "Summarize the document below in this style:\n{style}\n\n<document>\n{text}\n</document>"
 )
 
 COMBINE = _template(

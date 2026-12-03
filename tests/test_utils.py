@@ -13,7 +13,6 @@ from utils import (
     get_api_key,
 )
 
-
 SAMPLE_SUMMARY = {
     "total_chunks": 2,
     "summary_type": "bullet_points",
@@ -50,13 +49,16 @@ class UtilsTests(unittest.TestCase):
         dataframe = create_summary_dataframe(SAMPLE_SUMMARY)
 
         self.assertEqual(len(dataframe), 2)
-        self.assertEqual(list(dataframe.columns), [
-            "Chunk",
-            "Original Length",
-            "Summary Length",
-            "Compression Ratio",
-            "Status",
-        ])
+        self.assertEqual(
+            list(dataframe.columns),
+            [
+                "Chunk",
+                "Original Length",
+                "Summary Length",
+                "Compression Ratio",
+                "Status",
+            ],
+        )
         self.assertEqual(dataframe.loc[0, "Compression Ratio"], 0.2)
         self.assertEqual(dataframe.loc[0, "Status"], "Success")
         self.assertEqual(dataframe.loc[1, "Status"], "Error")

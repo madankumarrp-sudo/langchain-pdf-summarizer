@@ -162,7 +162,8 @@ def check_gemini(api_key: str, model: str, generate: bool) -> bool:
         if exc.code in {429, 500, 502, 503, 504}:
             warn(
                 "Gemini generation test skipped",
-                f"HTTP {exc.code}; the key and model are valid but the model is temporarily unavailable",
+                f"HTTP {exc.code}; the key and model are valid but the model is "
+                "temporarily unavailable",
             )
             return True
         print(f"[FAIL] Gemini generation test - HTTP {exc.code}")
