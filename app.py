@@ -1,11 +1,21 @@
 """Streamlit entry point for the LangChain PDF Summarizer."""
 
+from __future__ import annotations
+
 import os
 
 import streamlit as st
 from dotenv import load_dotenv
 
-from utils import validate_api_key
+from pdf_processor import PDFProcessor
+from summarizer import PDFSummarizer
+from utils import (
+    create_summary_dataframe,
+    estimate_processing_time,
+    export_summary_to_text,
+    format_summary_display,
+    validate_api_key,
+)
 
 load_dotenv()
 
@@ -22,42 +32,239 @@ st.set_page_config(
 )
 
 
+def get_summarizer(model: str) -> PDFSummarizer:
+    """Create the summarizer once and recreate it only when the model changes."""
+    if st.session_state.get("model") != model:
+        st.session_state.summarizer = PDFSummarizer(model)
+        st.session_state.model = model
+    return st.session_state.summarizer
+
+
 def main() -> None:
     st.title("📄 LangChain PDF Summarizer")
-    st.caption("Upload a PDF and generate a structured summary with Google Gemini.")
+    st.markdown(
+        "Upload a PDF document and get a structured summary powered by "
+        "Google Gemini through LangChain."
+    )
 
     if not validate_api_key():
         st.stop()
+
+    if "pdf_processor" not in st.session_state:
+        st.session_state.pdf_processor = PDFProcessor()
 
     default_model = os.getenv("GEMINI_MODEL", MODELS[0])
     models = MODELS if default_model in MODELS else [default_model, *MODELS]
 
     st.sidebar.header("⚙ Settings")
-    st.sidebar.selectbox(
+    model = st.sidebar.selectbox(
         "Model",
         models,
         index=models.index(default_model),
         help="Gemini model used for all LLM calls",
     )
-
-    st.info(
-        "Phase 1 scaffold is running. PDF upload, extraction, and summarization "
-        "will be added in Phases 2-4."
+    summary_type = st.sidebar.selectbox(
+        "Summary Type",
+        ["brief", "detailed", "bullet_points", "executive"],
+        index=1,
+        help="Choose the type of summary you want",
+    )
+    max_tokens = st.sidebar.slider(
+        "Max Tokens per Chunk",
+        min_value=4000,
+        max_value=10000,
+        value=8000,
+        step=500,
+        help="Maximum tokens per text chunk. Smaller chunks mean more API calls.",
+    )
+    show_analysis = st.sidebar.checkbox(
+        "Show Document Analysis",
+        value=True,
+        help="Analyze document structure and content",
+    )
+    show_quotes = st.sidebar.checkbox(
+        "Extract Key Quotes",
+        value=False,
+        help="Extract important quotes from the document",
     )
 
-    st.subheader("Build progress")
-    st.progress(2 / 7, text="Phase 1 of 6 complete: project scaffold and dependencies")
+    summarizer = get_summarizer(model)
 
-    st.markdown(
-        """
-        **Next up**
-
-        1. PDF metadata, text extraction, cleaning, and chunking.
-        2. LangChain prompt templates and Gemini summarization chain.
-        3. Streamlit upload flow, results, and downloads.
-        4. Tests, hardening, and release.
-        """
+    uploaded_file = st.file_uploader(
+        "Choose a PDF file",
+        type="pdf",
+        help="Upload a PDF document to summarize",
     )
+
+    file_id = uploaded_file.file_id if uploaded_file else None
+    if st.session_state.get("file_id") != file_id:
+        st.session_state.pop("results", None)
+        st.session_state.file_id = file_id
+
+    if uploaded_file is None:
+        st.info("Upload a PDF to inspect its metadata and start summarizing.")
+        st.caption(
+            "Scanned image-only PDFs are not supported yet; run OCR on those files first."
+        )
+        return
+
+    st.success(f"✅ File uploaded: {uploaded_file.name}")
+
+    with st.spinner("Reading PDF metadata..."):
+        metadata = st.session_state.pdf_processor.get_pdf_metadata(uploaded_file)
+
+    if "error" in metadata:
+        st.warning(f"Could not read PDF metadata: {metadata['error']}")
+    else:
+        col1, col2 = st.columns(2)
+        with col1:
+            st.info(f"📄 Pages: {metadata.get('num_pages', 'Unknown')}")
+            st.info(f"📝 Title: {metadata.get('title', 'Unknown')}")
+        with col2:
+            st.info(f"👤 Author: {metadata.get('author', 'Unknown')}")
+            st.info(f"📋 Subject: {metadata.get('subject', 'Unknown')}")
+
+    if st.button("🚀 Process PDF", type="primary"):
+        process_pdf(
+            uploaded_file=uploaded_file,
+            summarizer=summarizer,
+            summary_type=summary_type,
+            max_tokens=max_tokens,
+            show_analysis=show_analysis,
+            show_quotes=show_quotes,
+        )
+
+    # Results live in session state so download-button reruns keep them visible.
+    if "results" in st.session_state:
+        display_results(st.session_state.results)
+
+
+def process_pdf(
+    uploaded_file,
+    summarizer: PDFSummarizer,
+    summary_type: str,
+    max_tokens: int,
+    show_analysis: bool,
+    show_quotes: bool,
+) -> None:
+    """Run the full extraction and summarization pipeline."""
+    st.session_state.pop("results", None)
+    processor: PDFProcessor = st.session_state.pdf_processor
+
+    with st.spinner("📖 Extracting text from PDF..."):
+        try:
+            raw_text = processor.extract_text_from_pdf(uploaded_file)
+        except Exception as exc:  # noqa: BLE001 - show a friendly UI error
+            st.error(f"❌ Error extracting text: {exc}")
+            return
+
+        if not raw_text.strip():
+            st.error(
+                "❌ No extractable text found. The PDF may be scanned images; "
+                "run OCR on it first and try again."
+            )
+            return
+
+        st.success(f"✅ Extracted {len(raw_text):,} characters")
+
+    with st.spinner("🧹 Cleaning and measuring text..."):
+        clean_text = processor.clean_text(raw_text)
+        token_count = processor.count_tokens(clean_text)
+        st.success(f"✅ Cleaned text: {len(clean_text):,} characters, ~{token_count:,} tokens")
+
+    with st.spinner("✂ Splitting text into chunks..."):
+        try:
+            chunks = processor.chunk_text(clean_text, max_tokens)
+        except ValueError as exc:
+            st.error(f"❌ {exc}")
+            return
+
+        st.success(f"✅ Created {len(chunks)} chunk{'s' if len(chunks) != 1 else ''}")
+        st.info(f"⏱ Estimated processing time: {estimate_processing_time(len(chunks))}")
+
+    analysis = None
+    if show_analysis:
+        with st.spinner("🔍 Analyzing document structure..."):
+            analysis = summarizer.analyze_document_structure(clean_text)
+
+    with st.spinner(f"🤖 Generating {summary_type.replace('_', ' ')} summary..."):
+        try:
+            summary_data = summarizer.summarize_chunks(chunks, summary_type)
+        except Exception as exc:  # noqa: BLE001 - show a friendly UI error
+            st.error(f"❌ Error generating summaries: {exc}")
+            return
+
+    quotes = None
+    if show_quotes:
+        with st.spinner("💬 Extracting key quotes..."):
+            try:
+                quotes = summarizer.extract_key_quotes(clean_text[:5000])
+            except Exception:  # noqa: BLE001 - quotes are optional
+                st.warning("⚠ Could not extract key quotes")
+
+    st.session_state.results = {
+        "file_name": uploaded_file.name,
+        "summary_data": summary_data,
+        "analysis": analysis,
+        "quotes": quotes,
+    }
+
+
+def display_results(results: dict) -> None:
+    """Render stored results, exports, and processing statistics."""
+    summary_data = results["summary_data"]
+    file_name = results["file_name"]
+
+    analysis = results.get("analysis")
+    if analysis:
+        if analysis.get("status") == "success":
+            st.subheader("📊 Document Analysis")
+            st.write(analysis.get("analysis", ""))
+        else:
+            st.warning("⚠ Could not analyze document structure")
+
+    if results.get("quotes"):
+        st.subheader("💬 Key Quotes")
+        for index, quote in enumerate(results["quotes"], start=1):
+            st.write(f'{index}. *"{quote}"*')
+
+    st.header("📋 Summary Results")
+    format_summary_display(summary_data)
+
+    st.subheader("📤 Export Options")
+    summary_df = create_summary_dataframe(summary_data)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.download_button(
+            label="📄 Download as Text",
+            data=export_summary_to_text(summary_data, file_name),
+            file_name=f"{file_name}_summary.txt",
+            mime="text/plain",
+        )
+    with col2:
+        st.download_button(
+            label="📊 Download Statistics as CSV",
+            data=summary_df.to_csv(index=False),
+            file_name=f"{file_name}_stats.csv",
+            mime="text/csv",
+        )
+
+    with st.expander("📈 Processing Statistics"):
+        if summary_df.empty:
+            st.info("No chunk statistics are available.")
+            return
+
+        st.dataframe(summary_df)
+        col1, col2 = st.columns(2)
+        col1.metric(
+            "Average Compression Ratio",
+            f"{summary_df['Compression Ratio'].mean():.2f}",
+        )
+        col2.metric(
+            "Success Rate",
+            f"{(summary_df['Status'] == 'Success').mean() * 100:.1f}%",
+        )
 
 
 if __name__ == "__main__":
