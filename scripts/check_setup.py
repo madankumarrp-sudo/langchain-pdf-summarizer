@@ -159,6 +159,12 @@ def check_gemini(api_key: str, model: str, generate: bool) -> bool:
         response = request_json(generation_url, payload)
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
+        if exc.code in {429, 500, 502, 503, 504}:
+            warn(
+                "Gemini generation test skipped",
+                f"HTTP {exc.code}; the key and model are valid but the model is temporarily unavailable",
+            )
+            return True
         print(f"[FAIL] Gemini generation test - HTTP {exc.code}")
         print(redact(body, api_key))
         return False

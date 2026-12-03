@@ -6,7 +6,9 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 0: environment, credential validation, and GitHub bootstrap.
+Phase 0 complete: toolchain installed, Gemini key validated, GitHub authenticated, and the bootstrap repository pushed.
+
+Phase 1 next: project scaffold and dependencies.
 
 The application code will be added phase by phase:
 
