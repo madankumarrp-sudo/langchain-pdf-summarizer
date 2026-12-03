@@ -4,11 +4,21 @@ An end-to-end PDF summarizer built with Python, Streamlit, LangChain, and Google
 
 Upload a PDF, choose a summary style, and generate a concise overview, document analysis, and optional key quotes. Long documents are processed with a map-reduce workflow: the text is split into token-limited chunks, each chunk is summarized, and the chunk summaries are combined into one final result.
 
+## Features
+
+- PDF metadata and text extraction with `pypdf`
+- Sentence-aware, token-limited chunking
+- Four summary styles: brief, detailed, bullet points, and executive
+- Concurrent chunk summarization with a final combine step
+- Optional document-structure analysis and key-quote extraction
+- TXT and CSV exports with per-chunk statistics
+- Session-state results that survive download-button reruns
+
 ## Project status
 
-Phase 3 complete: prompt templates, Gemini chains, map-reduce summarization, analysis, quotes, and tests.
+Phase 4 complete: full Streamlit upload, metadata, progress, results, analysis, quotes, and exports.
 
-Phase 4 next: the full Streamlit upload, results, and export flow.
+Phase 5 next: hardening, linting, CI, and final documentation.
 
 The application code will be added phase by phase:
 
@@ -67,8 +77,9 @@ Start the Streamlit application:
 streamlit run app.py
 ```
 
-The Phase 1 shell validates the API key and displays the build progress. PDF upload
-and summarization are added in later phases.
+The app validates the API key, shows PDF metadata, and lets you choose the model,
+summary style, chunk size, document analysis, and key quotes. Results can be
+downloaded as a text report or a CSV of per-chunk statistics.
 
 ## Environment variables
 
