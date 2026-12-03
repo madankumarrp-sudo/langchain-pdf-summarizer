@@ -6,9 +6,9 @@ Upload a PDF, choose a summary style, and generate a concise overview, document 
 
 ## Project status
 
-Phase 1 complete: dependencies installed, a minimal Streamlit shell added, and startup verified.
+Phase 2 complete: PDF extraction, cleaning, metadata, token counting, chunking, and tests.
 
-Phase 2 next: PDF extraction, cleaning, token counting, and chunking.
+Phase 3 next: LangChain prompt templates and Gemini summarization chain.
 
 The application code will be added phase by phase:
 
@@ -88,6 +88,14 @@ and summarization are added in later phases.
 - API keys are read from the environment, not hard-coded in source files.
 - The setup-check script never prints the API key.
 
+## Tests
+
+Run the unit tests:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## Planned structure
 
 ```text
@@ -97,6 +105,7 @@ prompts.py             LangChain prompt templates
 summarizer.py          Gemini summarization chains
 utils.py               Display, export, and validation helpers
 scripts/check_setup.py Environment, Gemini, and GitHub checks
+tests/                 Unit tests
 requirements.txt       Python dependencies
 .env.example           Environment variable template
 ```
